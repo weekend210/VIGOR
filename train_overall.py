@@ -1,10 +1,13 @@
 from models import clean_siamese, SAFA, SAFA_semi, SAFA_delta, clean_siamese_delta
 from dataloader import DataLoader
-import tensorflow as tf
+import tensorflow.compat.v1 as tf
+tf.disable_v2_behavior()
 import numpy as np
 import os
 import time
 
+
+batch_size_set = [16, 32]
 
 # -------------------------------------------------------- #
 def validate(grd_descriptor, sat_descriptor):
@@ -260,9 +263,9 @@ def train(start_epoch=1, mode='', model_dir='', load_model_path='', load_mining_
                     _, sat_global_iter, grd_global_iter = sess.run([train_step, sat_global, grd_global], feed_dict=feed_dict)
 
                 if 'mining' in mode:
-                    batch_list_sat = input_data.train_label[batch_list.astype(np.int),0].astype(np.int)
+                    batch_list_sat = input_data.train_label[batch_list.astype(int),0].astype(int)
                     input_data.sat_global_train[batch_list_sat, :] = sat_global_iter
-                    input_data.grd_global_train[batch_list.astype(np.int), :] = grd_global_iter
+                    input_data.grd_global_train[batch_list.astype(int), :] = grd_global_iter
 
                 iter += 1
             # ---------------------- validation ----------------------
@@ -278,12 +281,12 @@ def train(start_epoch=1, mode='', model_dir='', load_model_path='', load_mining_
                     print('sat      progress %d' % val_i)
 
                 if 'continuous' in mode:
-                    batch_sat = input_data.next_sat_scan(32)
+                    batch_sat = input_data.next_sat_scan(batch_size_set[0])
                     if batch_sat is None:
                         break
                     feed_dict = {sat_x: batch_sat, sat_x_semi: batch_sat} # semi is not used, load for the static graph
                 else:
-                    batch_sat = input_data.next_sat_scan(64)
+                    batch_sat = input_data.next_sat_scan(batch_size_set[1])
                     if batch_sat is None:
                         break
                     feed_dict = {sat_x: batch_sat}
@@ -296,7 +299,7 @@ def train(start_epoch=1, mode='', model_dir='', load_model_path='', load_mining_
             while True:
                 if val_i % 100 == 0:
                     print('grd      progress %d' % val_i)
-                batch_grd = input_data.next_grd_scan(32)
+                batch_grd = input_data.next_grd_scan(batch_size_set[1])
                 if batch_grd is None:
                     break
                 feed_dict = {grd_x: batch_grd}

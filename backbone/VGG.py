@@ -2,7 +2,8 @@ import inspect
 import os
 
 import numpy as np
-import tensorflow as tf
+import tensorflow.compat.v1 as tf
+tf.disable_v2_behavior()
 import time
 
 VGG_MEAN = [103.939, 116.779, 123.68]
@@ -15,9 +16,9 @@ class Vgg16:
             vgg16_npy_path = path
             print(path)
 
-        self.data_dict = np.load(vgg16_npy_path, encoding='latin1').item()
+        self.data_dict = np.load(vgg16_npy_path, encoding='latin1', allow_pickle=True).item()
         print("npy file loaded")
-        self.regularizer = tf.contrib.layers.l2_regularizer(scale=5e-4)
+        self.regularizer = tf.keras.regularizers.L2(0.5 * 5e-4)
 
     def build(self, input):
         """

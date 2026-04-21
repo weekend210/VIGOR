@@ -10,7 +10,7 @@ from datetime import datetime
 class DataLoader:
 
     # please modify the root
-    root = '/data/jeff-Dataset/CV-dataset'
+    root = r'D:\study_high\检测街景变化\VIGOR\VIGOR\data'
 
     def __init__(self, mode='', dim=4096, same_area=True):
         self.mode = mode
@@ -151,7 +151,7 @@ class DataLoader:
         for i in range(batch_size):
             img_idx = self.__cur_sat_id + i
 
-            img = cv2.imread(self.test_sat_list[img_idx])
+            img = cv2.imdecode(np.fromfile(self.test_sat_list[img_idx], dtype=np.uint8), cv2.IMREAD_COLOR)
             img = img.astype(np.float32)
             img = cv2.resize(img, (self.sat_size[1], self.sat_size[0]), interpolation=cv2.INTER_AREA)
             img[:, :, 0] -= 103.939  # Blue
@@ -176,7 +176,7 @@ class DataLoader:
             img_idx = self.__cur_test_id + i
 
             # ground
-            img = cv2.imread(self.test_list[img_idx])
+            img = cv2.imdecode(np.fromfile(self.test_list[img_idx], dtype=np.uint8), cv2.IMREAD_COLOR)
             img = img.astype(np.float32)
             img = cv2.resize(img, (self.grd_size[1], self.grd_size[0]), interpolation=cv2.INTER_AREA)
 
@@ -205,7 +205,7 @@ class DataLoader:
             batch_list.append(img_idx)
 
             # ground
-            img = cv2.imread(self.test_list[img_idx])
+            img = cv2.imdecode(np.fromfile(self.test_list[img_idx], dtype=np.uint8), cv2.IMREAD_COLOR)
             img = img.astype(np.float32)
             img = cv2.resize(img, (self.grd_size[1], self.grd_size[0]), interpolation=cv2.INTER_AREA)
             img[:, :, 0] -= 103.939  # Blue
@@ -214,7 +214,7 @@ class DataLoader:
             batch_grd[i, :, :, :] = img
 
             # satellite
-            img = cv2.imread(self.test_sat_list[order_list[img_idx]])
+            img = cv2.imdecode(np.fromfile(self.test_sat_list[order_list[img_idx]], dtype=np.uint8), cv2.IMREAD_COLOR)
             img = img.astype(np.float32)
             img = cv2.resize(img, (self.sat_size[1], self.sat_size[0]), interpolation=cv2.INTER_AREA)
             img[:, :, 0] -= 103.939  # Blue
@@ -371,7 +371,7 @@ class DataLoader:
             raise Exception
         else:
             ## read sat image
-            img = cv2.imread(self.train_sat_list[self.train_label[img_idx][0]])
+            img = cv2.imdecode(np.fromfile(self.train_sat_list[self.train_label[img_idx][0]], dtype=np.uint8), cv2.IMREAD_COLOR)
             if img is None:
                 print(
                     'InputData::get by idx: read fail: %s, ' % (self.train_sat_list[self.train_label[img_idx][0]]))
@@ -385,7 +385,7 @@ class DataLoader:
 
             ## read grd image
             # ground
-            img = cv2.imread(self.train_list[img_idx])
+            img = cv2.imdecode(np.fromfile(self.train_list[img_idx], dtype=np.uint8), cv2.IMREAD_COLOR)
             if img is None:
                 print('InputData::get by idx: read fail: %s, ' % (self.train_list[img_idx]))
                 raise Exception
@@ -399,7 +399,7 @@ class DataLoader:
 
             if 'continuous' in mode:
                 randx = random.randrange(1, 4)
-                img = cv2.imread(self.train_sat_list[self.train_label[img_idx][randx]])
+                img = cv2.imdecode(np.fromfile(self.train_sat_list[self.train_label[img_idx][randx]], dtype=np.uint8), cv2.IMREAD_COLOR)
                 if img is None:
                     print('InputData::get by idx: read fail: %s, ' % (
                     self.train_sat_list[self.train_label[img_idx][randx]]))

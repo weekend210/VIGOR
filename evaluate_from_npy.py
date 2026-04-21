@@ -1,7 +1,8 @@
 
 import os,sys
 from models import SAFA, SAFA_delta_validate, clean_siamese_delta_validate
-import tensorflow as tf
+import tensorflow.compat.v1 as tf
+tf.disable_v2_behavior()
 import numpy as np
 import matplotlib.pyplot as plt
 import cv2
@@ -23,7 +24,7 @@ class ExplanationGenerator:
 
     # read image, subtract bias, convert to rgb for imshow
     def read(self, path, size):
-        image = cv2.imread(path).astype(np.float)
+        image = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR).astype(np.float)
         image = cv2.resize(image,(size[1],size[0]))
         image_show = image[:,:,::-1]/255.
         image = image - np.array([103.939, 116.779, 123.6])
@@ -208,7 +209,10 @@ def Lat_Lng(Lat_A, Lng_A, distance=[320*0.114, 320*0.114]):
 
 def generate_distances(data_loader, order_list, delta_list):
     distance_list = []
+    print(f"Starting generate_distances for {data_loader.test_data_size} items...")
     for i in range(data_loader.test_data_size):
+        if i > 0 and i % 5000 == 0:
+            print(f"  ...processed {i} / {data_loader.test_data_size} distances")
         truth_gps = np.array(data_loader.test_list[i].split(',')[1:3]).astype(np.float)
 
         prediction_name = data_loader.test_sat_list[order_list[i]]
@@ -269,23 +273,30 @@ def generate_noisy_dict(data_loader):
 
 
 def meter_level_localization_from_npy(load_path=None,show=True):
+    root_path = r'D:\study_high\检测街景变化\VIGOR\model\same_area'
+    
+    print("Initializing DataLoader...")
     data_loader = DataLoader(same_area=True)
+    print("DataLoader initialization finished.")
     # =======================================================================================
-    load_path = './data/same_area/Overall'
+    load_path = os.path.join(root_path,'Overall')
 
     # uncomment this if you want to generate delta from checkpoints
     # generator = ExplanationGenerator(delta=True, path='model path')
 
+    print(f"[{load_path}] Loading descriptors...")
     sat_descriptor = np.load(os.path.join(load_path, 'sat_global_descriptor.npy'))
     grd_descriptor = np.load(os.path.join(load_path, 'grd_global_descriptor.npy'))
+    print(f"[{load_path}] Calculating similarity matrix (this may consume large memory)...")
     similarity = np.matmul(grd_descriptor, np.transpose(sat_descriptor))
+    print(f"[{load_path}] Calculating argmax...")
     order_list = np.argmax(similarity, axis=1)
     del(similarity)
 
     # uncomment this if you want to generate delta from checkpoints, prediction order list is needed to generate delta
     # delta_list = generator.get_delta(data_loader,order_list,name='./data/delta_same_regression.npy')
 
-    delta_list = np.load('./data/same_area/Overall/delta_same_regression.npy')
+    delta_list = np.load(os.path.join(load_path, 'delta_same_regression.npy'))
     distance_list = generate_distances(data_loader, order_list, delta_list)
     threshold_list, accuracy_list = distance_accuracy(distance_list)
 
@@ -293,30 +304,39 @@ def meter_level_localization_from_npy(load_path=None,show=True):
     # delta = 0 when there is no offset prediction, always use the center as the predicted location
     delta_list_center = np.zeros([data_loader.test_data_size, 2])
 
-    load_path = './data/same_area/SAFA_Mining'
+    load_path = os.path.join(root_path, 'SAFA_Mining')
+    print(f"[{load_path}] Loading descriptors...")
     sat_descriptor = np.load(os.path.join(load_path, 'sat_global_descriptor.npy'))
     grd_descriptor = np.load(os.path.join(load_path, 'grd_global_descriptor.npy'))
+    print(f"[{load_path}] Calculating similarity matrix...")
     similarity = np.matmul(grd_descriptor, np.transpose(sat_descriptor))
+    print(f"[{load_path}] Calculating argmax...")
     order_list = np.argmax(similarity, axis=1)
     del(similarity)
 
     distance_list = generate_distances(data_loader, order_list, delta_list_center)
     threshold_list, accuracy_list_binary = distance_accuracy(distance_list)
     # =======================================================================================
-    load_path = './data/same_area/SAFA'
+    load_path = os.path.join(root_path, 'SAFA')
+    print(f"[{load_path}] Loading descriptors...")
     sat_descriptor = np.load(os.path.join(load_path, 'sat_global_descriptor.npy'))
     grd_descriptor = np.load(os.path.join(load_path, 'grd_global_descriptor.npy'))
+    print(f"[{load_path}] Calculating similarity matrix...")
     similarity = np.matmul(grd_descriptor, np.transpose(sat_descriptor))
+    print(f"[{load_path}] Calculating argmax...")
     order_list = np.argmax(similarity, axis=1)
     del(similarity)
 
     distance_list = generate_distances(data_loader, order_list, delta_list_center)
     threshold_list, accuracy_list_safa = distance_accuracy(distance_list)
     # =======================================================================================
-    load_path = './data/same_area/Siamese_VGG'
+    load_path = os.path.join(root_path, 'Siamese_VGG')
+    print(f"[{load_path}] Loading descriptors...")
     sat_descriptor = np.load(os.path.join(load_path, 'sat_global_descriptor.npy'))
     grd_descriptor = np.load(os.path.join(load_path, 'grd_global_descriptor.npy'))
+    print(f"[{load_path}] Calculating similarity matrix...")
     similarity = np.matmul(grd_descriptor, np.transpose(sat_descriptor))
+    print(f"[{load_path}] Calculating argmax...")
     order_list = np.argmax(similarity, axis=1)
     del(similarity)
 
